@@ -5,6 +5,8 @@ import { useCallback, useMemo, useState } from 'react'
 import { useAuthedJson } from '@/lib/use-authed-json'
 import { stripHtmlToPlainText } from '@/lib/strip-html'
 import { refreshJobsAction } from './actions'
+import { ApplyMethodBadge } from '@/components/apply-method-badge'
+import type { ApplyMethod } from '@/lib/apply-method'
 
 type Job = {
   id: string
@@ -20,6 +22,7 @@ type Job = {
   match?: number
   applied?: boolean
   applyEmail?: string | null
+  applyMethod?: ApplyMethod
 }
 
 type JobsResponse = {
@@ -49,6 +52,7 @@ type SourceFilter =
   | 'arbeitnow'
   | 'jobicy'
 type RemoteFilter = 'all' | 'remote' | 'onsite'
+type ApplyFilter = 'all' | ApplyMethod
 
 function matchColor(score: number) {
   if (score >= 75) return 'text-green-600 bg-green-50'
@@ -65,6 +69,7 @@ export function MatchesClient({ initial }: { initial: JobsResponse }) {
   const [message, setMessage] = useState('')
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all')
   const [remoteFilter, setRemoteFilter] = useState<RemoteFilter>('all')
+  const [applyFilter, setApplyFilter] = useState<ApplyFilter>('all')
   const [minMatch, setMinMatch] = useState(0)
   const [hideApplied, setHideApplied] = useState(true)
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -103,9 +108,10 @@ export function MatchesClient({ initial }: { initial: JobsResponse }) {
       if (sourceFilter !== 'all' && job.source !== sourceFilter) return false
       if (remoteFilter === 'remote' && !job.remote) return false
       if (remoteFilter === 'onsite' && job.remote) return false
+      if (applyFilter !== 'all' && job.applyMethod !== applyFilter) return false
       return true
     })
-  }, [jobs, minMatch, sourceFilter, remoteFilter, hideApplied])
+  }, [jobs, minMatch, sourceFilter, remoteFilter, applyFilter, hideApplied])
 
   async function applyWithAI(job: Job) {
     setApplying(job.id)
@@ -113,7 +119,11 @@ export function MatchesClient({ initial }: { initial: JobsResponse }) {
       const { ok, error } = await request('/api/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: job.id }) })
       if (!ok) { setMessage(error || 'Could not prepare draft'); return }
       setJobs(prev => setAppliedLocal(prev, job.id))
-      setMessage('Draft saved. Open Applications to review the letter and CV.')
+      setMessage(
+        job.applyMethod === 'email'
+          ? 'Draft saved. Open Applications to review and send by email.'
+          : 'Draft saved. Open Applications to copy your letter and apply on the employer site.',
+      )
     } finally { setApplying(null) }
   }
 
@@ -206,6 +216,19 @@ export function MatchesClient({ initial }: { initial: JobsResponse }) {
           </select>
         </label>
         <label className="text-sm">
+          <span className="block text-slate-500 mb-1">Apply via</span>
+          <select
+            value={applyFilter}
+            onChange={(e) => setApplyFilter(e.target.value as ApplyFilter)}
+            className="border rounded-lg px-3 py-1.5 text-sm w-full sm:w-auto min-w-[10rem]"
+          >
+            <option value="all">Email + portal</option>
+            <option value="email">Email only</option>
+            <option value="portal">Portal only</option>
+            <option value="unknown">Unclear method</option>
+          </select>
+        </label>
+        <label className="text-sm">
           <span className="block text-slate-500 mb-1">Min match %</span>
           <input
             type="number"
@@ -256,7 +279,10 @@ export function MatchesClient({ initial }: { initial: JobsResponse }) {
                 className="bg-white p-5 rounded-xl border shadow-sm flex flex-col sm:flex-row justify-between items-start gap-4"
               >
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-lg">{job.title}</h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-semibold text-lg">{job.title}</h3>
+                    {job.applyMethod && <ApplyMethodBadge method={job.applyMethod} />}
+                  </div>
                   <p className="text-sm text-slate-500">
                     {job.company} · {job.location}
                   </p>

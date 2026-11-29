@@ -16,7 +16,26 @@ export async function applicationAction(form: FormData) {
   let message = 'Draft updated.'
   if (form.get('action') === 'prepare' && app.jobId)
     await prepareDraft(user.id, app.jobId, false, true)
-  else
+  else if (form.get('action') === 'mark-portal') {
+    const listingUrl = app.jobUrl || ''
+    if (app.applyEmail) message = 'This listing uses email apply. Use Send instead.'
+    else if (!/^https?:\/\//i.test(listingUrl))
+      message = 'No employer apply link on file.'
+    else if (app.submittedAt && ['submitted', 'queued', 'delivered'].includes(app.delivery))
+      message = 'Already marked as submitted.'
+    else {
+      await prisma.application.update({
+        where: { id: app.id },
+        data: {
+          submittedAt: new Date(),
+          status: 'applied',
+          delivery: 'submitted',
+          source: 'portal',
+        },
+      })
+      message = 'Marked as submitted on the employer site.'
+    }
+  } else
     message =
       (await dispatch(user.id, app.id, false, String(form.get('reviewed') || 'unreviewed'))) ||
       'Review application.'

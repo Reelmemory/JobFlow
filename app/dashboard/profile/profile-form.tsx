@@ -214,7 +214,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormState }) {
               value={targetRoles}
               onChange={(e) => setTargetRoles(e.target.value)}
               className="w-full border rounded-lg px-3 py-2"
-              placeholder="Frontend Engineer, DevOps, IT Support"
+              placeholder="Internship, Graduate trainee, IT Support, Cloud internship"
             />
           </div>
           <div>
