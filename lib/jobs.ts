@@ -6,9 +6,10 @@ function jobDescription(raw: string): string {
   return stripHtmlToPlainText(raw || '')
 }
 
-// Public employer boards with Nigerian vacancies.
+// Public employer boards (verified HTTP 200). Wrong slugs 404 and are skipped.
 const ATS_BOARDS = [
   { company: 'Moniepoint', ats: 'greenhouse', slug: 'moniepoint' },
+  { company: 'Jumia', ats: 'greenhouse', slug: 'jumia' },
   { company: 'Yassir', ats: 'lever', slug: 'Yassir' },
 ] as const
 
@@ -113,7 +114,7 @@ export async function fetchTechmapJobs(apiKey?: string): Promise<JobSource[]> {
 
   try {
     const res = await fetch(
-      'https://daily-international-job-postings.p.rapidapi.com/api/v2/jobs/search?countryCode=ng&limit=10&sort=newest',
+      'https://daily-international-job-postings.p.rapidapi.com/api/v2/jobs/search?countryCode=ng&limit=50&sort=newest',
       {
         headers: {
           'X-RapidAPI-Key': apiKey,
@@ -144,17 +145,105 @@ export async function fetchTechmapJobs(apiKey?: string): Promise<JobSource[]> {
   }
 }
 
+export async function fetchRemoteOkJobs(): Promise<JobSource[]> {
+  try {
+    const res = await fetch('https://remoteok.com/api', {
+      headers: { 'User-Agent': 'JobFlow/0.1 (+https://usejobflow.vercel.app)' },
+      signal: AbortSignal.timeout(12000),
+      next: { revalidate: 3600 },
+    })
+    if (!res.ok) return []
+    const data = await res.json()
+    if (!Array.isArray(data)) return []
+    return data
+      .filter((j: { position?: string; url?: string }) => j.position && j.url)
+      .map((j: any) => ({
+        id: `remoteok-${j.id || j.slug}`,
+        title: j.position,
+        company: j.company || 'Unknown',
+        location: j.location?.trim() || 'Remote',
+        description: jobDescription(j.description || ''),
+        url: j.apply_url || j.url,
+        source: 'remoteok',
+        remote: true,
+        postedAt: j.date,
+      }))
+  } catch (e) {
+    console.error('RemoteOK error', e)
+    return []
+  }
+}
+
+export async function fetchArbeitnowJobs(): Promise<JobSource[]> {
+  try {
+    const res = await fetch('https://www.arbeitnow.com/api/job-board-api', {
+      signal: AbortSignal.timeout(12000),
+      next: { revalidate: 3600 },
+    })
+    if (!res.ok) return []
+    const data = await res.json()
+    return (data.data || []).map((j: any) => ({
+      id: `arbeitnow-${j.slug}`,
+      title: j.title,
+      company: j.company_name || 'Unknown',
+      location: j.location?.trim() || (j.remote ? 'Remote' : 'Unspecified'),
+      description: jobDescription(j.description || ''),
+      url: j.url,
+      source: 'arbeitnow',
+      remote: Boolean(j.remote),
+      postedAt: j.created_at ? new Date(j.created_at * 1000).toISOString() : undefined,
+    }))
+  } catch (e) {
+    console.error('Arbeitnow error', e)
+    return []
+  }
+}
+
+export async function fetchJobicyJobs(): Promise<JobSource[]> {
+  try {
+    const res = await fetch('https://jobicy.com/api/v2/remote-jobs?count=50', {
+      signal: AbortSignal.timeout(12000),
+      next: { revalidate: 3600 },
+    })
+    if (!res.ok) return []
+    const data = await res.json()
+    return (data.jobs || []).map((j: any) => ({
+      id: `jobicy-${j.id}`,
+      title: j.jobTitle,
+      company: j.companyName || 'Unknown',
+      location: j.jobGeo?.trim() || 'Remote',
+      description: jobDescription(j.jobDescription || j.jobExcerpt || ''),
+      url: j.url,
+      source: 'jobicy',
+      remote: true,
+      postedAt: j.pubDate,
+    }))
+  } catch (e) {
+    console.error('Jobicy error', e)
+    return []
+  }
+}
+
+export function countJobsBySource(jobs: JobSource[]): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const job of jobs) out[job.source] = (out[job.source] || 0) + 1
+  return out
+}
+
 export async function fetchAllJobs(techmapKey?: string): Promise<JobSource[]> {
-  const [remotive, ats, techmap, nigeria] = await Promise.all([
+  const [remotive, ats, techmap, nigeria, remoteOk, arbeitnow, jobicy] = await Promise.all([
     fetchRemotiveJobs(),
     fetchATSJobs(),
     fetchTechmapJobs(techmapKey),
     fetchNigeriaJobs(),
+    fetchRemoteOkJobs(),
+    fetchArbeitnowJobs(),
+    fetchJobicyJobs(),
   ])
 
   const seen = new Set<string>()
   const urls = new Set<string>()
-  const all = [...ats, ...nigeria, ...remotive, ...techmap]
+  const all = [...ats, ...nigeria, ...remotive, ...techmap, ...remoteOk, ...arbeitnow, ...jobicy]
 
   return all.filter((j) => {
     if (
