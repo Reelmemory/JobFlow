@@ -6,9 +6,14 @@ import { countJobsBySource, fetchAllJobs, type JobSource } from './jobs'
 import { jobFingerprint } from './job-fingerprint'
 import { extractApplyEmail } from './extract-apply-email'
 import { scoreJobForProfile } from './match'
+import { classifyApplyMethod } from './apply-method'
 
-type Listing = Pick<JobSource, 'title' | 'company' | 'location' | 'description' | 'remote'>
-const SKIP_ROLE_WORDS = new Set(['junior', 'entry', 'level', 'computing', 'and', 'the', 'a'])
+type Listing = Pick<JobSource, 'title' | 'company' | 'location' | 'description' | 'remote' | 'url'>
+const SKIP_ROLE_WORDS = new Set(['junior', 'entry', 'level', 'computing', 'and', 'the', 'a', 'or'])
+const PROGRAM_TITLE =
+  /\b(intern(ship)?s?|graduate trainee|management trainee|trainee program(?:me)?|graduate program(?:me)?|graduate scheme|industrial training|siwes|nysc|attachment|fresher|fresh graduate|early career|campus hire|young professional|entry level graduate)\b/i
+const SEEKS_PROGRAMS =
+  /\b(intern(ship)?|graduate trainee|trainee program|graduate program|management trainee|fresher|nysc|attachment|cloud internship|cloud training)\b/i
 const words = (text: string): string[] =>
   text
     .toLowerCase()
@@ -59,6 +64,9 @@ function relatedRoleMatch(roles: string[], job: Listing): string | null {
     /\b(develop|engineer|typescript|python|react|api|infrastructure)\b/i.test(titleBlob)
   ) {
     return 'Related technology role'
+  }
+  if (SEEKS_PROGRAMS.test(roleText) && PROGRAM_TITLE.test(titleBlob)) {
+    return 'Internship or graduate trainee programme'
   }
   if (
     /\b(intern(ship)?|trainee|graduate)\b/i.test(roleText) &&
@@ -113,13 +121,15 @@ export function assess(job: Listing, profile: Profile | null) {
     job.description.matchAll(/\b(\d+)(?:\s*[-–]\s*\d+|\+)?\s*years?\b/gi),
     (m) => Number(m[1]),
   )
+  const earlyCareerListing = PROGRAM_TITLE.test(job.title + ' ' + job.description.slice(0, 3000))
   if (
     years.some((y) => y > (profile?.experienceYears || 0)) ||
-    /\b(senior|lead|manager|principal)\b/i.test(job.title)
+    (!earlyCareerListing && /\b(senior|lead|manager|principal)\b/i.test(job.title))
   )
     reasons.push('Experience requirement needs review.')
   if (
     !years.length &&
+    !earlyCareerListing &&
     !/\b(junior|entry.level|intern(ship)?|trainee|training|no experience)\b/i.test(
       job.title + ' ' + job.description,
     )
@@ -133,6 +143,11 @@ export function assess(job: Listing, profile: Profile | null) {
       `${role || related || 'Saved role'} matches your role, location and experience preferences.`,
     needsReview: reasons.length > 0,
     applyEmail: email,
+    applyMethod: classifyApplyMethod({
+      applyEmail: email,
+      url: job.url,
+      description: job.description,
+    }),
   }
 }
 

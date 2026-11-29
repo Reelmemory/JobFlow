@@ -3,6 +3,8 @@ import { z } from 'zod'
 export const DEFAULT_ROLES = [
   'Junior IT support',
   'Help desk',
+  'Internship',
+  'Graduate trainee',
   'Cloud internship',
   'Cloud training',
 ]
