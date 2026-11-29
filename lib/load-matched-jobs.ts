@@ -1,11 +1,11 @@
 import { prisma } from './prisma'
-import { discover } from './discovery'
+import { discoverWithMeta } from './discovery'
 import { getOrCreateUser } from './clerk-user'
 import { jobFingerprint } from './job-fingerprint'
 
 export async function loadMatchedJobs(clerkId: string) {
   const user = await getOrCreateUser(clerkId)
-  const matches = await discover(user.profile, user.clerkId)
+  const { matches, fetchedTotal, sources } = await discoverWithMeta(user.profile, user.clerkId)
   const apps = await prisma.application.findMany({
     where: { userId: user.id },
     select: { title: true, company: true },
@@ -18,6 +18,8 @@ export async function loadMatchedJobs(clerkId: string) {
   return {
     jobs,
     count: jobs.length,
+    fetchedTotal,
+    sources,
     hasResume: Boolean(user.profile?.currentResumeId),
     profileComplete: Boolean(user.profile?.targetRoles.length),
     dbWarning: undefined,

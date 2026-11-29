@@ -38,7 +38,16 @@ function setAppliedLocal(jobs: Job[], jobId: string) {
   return jobs.map((j) => (j.id === jobId ? { ...j, applied: true } : j))
 }
 
-type SourceFilter = 'all' | 'remotive' | 'greenhouse' | 'lever' | 'techmap' | 'myjobmag'
+type SourceFilter =
+  | 'all'
+  | 'myjobmag'
+  | 'remotive'
+  | 'greenhouse'
+  | 'lever'
+  | 'techmap'
+  | 'remoteok'
+  | 'arbeitnow'
+  | 'jobicy'
 type RemoteFilter = 'all' | 'remote' | 'onsite'
 
 function matchColor(score: number) {
@@ -179,6 +188,9 @@ export function MatchesClient({ initial }: { initial: JobsResponse }) {
             <option value="greenhouse">Greenhouse (NG)</option>
             <option value="lever">Lever (NG)</option>
             <option value="techmap">Techmap</option>
+            <option value="remoteok">RemoteOK</option>
+            <option value="arbeitnow">Arbeitnow</option>
+            <option value="jobicy">Jobicy</option>
           </select>
         </label>
         <label className="text-sm">
