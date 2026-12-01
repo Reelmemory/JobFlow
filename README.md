@@ -10,7 +10,11 @@ Upload a selectable-text PDF, DOCX or UTF-8 TXT up to 4,000,000 bytes in Profile
 
 Discovery merges MyJobMag Nigeria, Remotive, Moniepoint/Jumia (Greenhouse), Yassir (Lever), RemoteOK, Arbeitnow and Jobicy, plus optional Techmap, then filters against your saved roles. Related support and technology roles can surface when they align with your target list. Uncertain location, experience or apply method still show a review reason and the original link.
 
-Choose **Prepare draft** in Job Matches, then open **Applications** to inspect the letter, listing, address and attachment before sending. Under **Profile → Auto-Hunt**, choose a version and daily cap, then enable. The default cap is three. The scheduler starts at 07:00 UTC once daily, within Vercel's scheduling window. Pause at any time. Changes to saved preferences apply to future runs. Manual sends count toward that day's automatic allowance. The dashboard uses UTC for daily counts.
+### Portal apply (no domain or Mailgun yet)
+
+Leave `MAIL_MODE` unset or `off`. Set **Grok** and **Clerk** only. Workflow: **Job Matches** → **Prepare draft** → **Applications** → copy the letter, open the employer link, download your CV, **Mark submitted on site**. Use the **Apply via → Portal only** filter on matches. Inbox and Auto-Hunt stay disabled until mail is configured; the dashboard shows a getting-started checklist.
+
+When email is ready, configure Mailgun and set `MAIL_MODE` to `sandbox` or `live` (see below). Then **Applications** can **Send reviewed application** for listings with a published apply-to address, and **Profile → Auto-Hunt** can run on the daily cron (default cap three, 07:00 UTC). The dashboard uses UTC for daily counts.
 
 ## Deployment
 

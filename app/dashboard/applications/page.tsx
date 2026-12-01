@@ -7,6 +7,8 @@ import { StatusSelect } from '@/components/status-select'
 import { ApplyMethodBadge } from '@/components/apply-method-badge'
 import { CopyLetterButton } from '@/components/copy-letter-button'
 import { classifyApplyMethod } from '@/lib/apply-method'
+import { isEmailSendEnabled } from '@/lib/email-send-enabled'
+import { PortalModeNotice } from '@/components/portal-mode-notice'
 
 export default async function ApplicationsPage({
   searchParams,
@@ -14,6 +16,7 @@ export default async function ApplicationsPage({
   searchParams: Promise<{ message?: string; review?: string }>
 }) {
   const { userId: clerkId } = await auth.protect()
+  const mailEnabled = isEmailSendEnabled()
   const params = await searchParams
   const apps = await prisma.application.findMany({
     where: {
@@ -26,7 +29,8 @@ export default async function ApplicationsPage({
   return (
     <div>
       <h1 className="text-3xl font-bold mb-2">Applications</h1>
-      <div className="flex gap-4 text-blue-700 mb-5">
+      <PortalModeNotice className="mb-4" />
+      <div className="flex gap-4 text-blue-700 underline mb-5">
         <Link href="/dashboard/applications">All applications</Link>
         <Link href="?review=1">Needs review</Link>
       </div>
@@ -35,7 +39,15 @@ export default async function ApplicationsPage({
           {params.message}
         </p>
       )}
-      {!apps.length && <p>No applications here yet.</p>}
+      {!apps.length && (
+        <p className="text-slate-600">
+          No applications yet.{' '}
+          <Link href="/dashboard/matches" className="text-blue-700 underline">
+            Prepare a draft from Job Matches
+          </Link>
+          .
+        </p>
+      )}
       {apps.map((a) => {
         const applyMethod = classifyApplyMethod({
           applyEmail: a.applyEmail,
@@ -111,7 +123,8 @@ export default async function ApplicationsPage({
                 Prepare letter with current CV
               </button>
             )}
-            {a.coverLetter &&
+            {mailEnabled &&
+              a.coverLetter &&
               a.resumeId &&
               a.applyEmail &&
               ['draft', 'failed'].includes(a.delivery) && (

@@ -17,9 +17,11 @@ const nav = [
 function NavLinks({
   onNavigate,
   className = '',
+  emailSendEnabled = true,
 }: {
   onNavigate?: () => void
   className?: string
+  emailSendEnabled?: boolean
 }) {
   const pathname = usePathname()
 
@@ -41,6 +43,9 @@ function NavLinks({
             }`}
           >
             {item.label}
+            {item.href === '/dashboard/inbox' && !emailSendEnabled && (
+              <span className="block text-xs font-normal text-slate-400">With email setup</span>
+            )}
           </Link>
         )
       })}
@@ -48,7 +53,13 @@ function NavLinks({
   )
 }
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+export function DashboardShell({
+  children,
+  emailSendEnabled = true,
+}: {
+  children: React.ReactNode
+  emailSendEnabled?: boolean
+}) {
   const { isLoaded, isSignedIn } = useAuth()
   useEffect(() => {
     const restored = (event: PageTransitionEvent) => { if (event.persisted) window.location.reload() }
@@ -121,7 +132,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          <NavLinks onNavigate={() => setMenuOpen(false)} />
+          <NavLinks
+            onNavigate={() => setMenuOpen(false)}
+            emailSendEnabled={emailSendEnabled}
+          />
         </div>
 
         <div className="hidden border-t border-slate-700 pt-4 md:block">

@@ -7,17 +7,17 @@ const steps = [
   {
     n: '01',
     title: 'Match jobs to your profile',
-    body: 'Listings are scored against your resume, roles, and locations.',
+    body: 'Nigeria and remote listings scored to your CV, roles, and locations.',
   },
   {
     n: '02',
-    title: 'Apply with a tailored letter',
-    body: 'Send a cover letter written for that role, then keep the trail.',
+    title: 'Draft with AI, apply your way',
+    body: 'Grok writes the letter. Apply on employer sites or by email when you are ready.',
   },
   {
     n: '03',
-    title: 'Track replies in Inbox',
-    body: 'Recruiter mail comes back to one place, next to the application.',
+    title: 'Track every application',
+    body: 'Copy, download your CV, mark portal submits, and review drafts in one place.',
   },
 ]
 
@@ -44,7 +44,8 @@ export default async function HomePage() {
           <span className="text-blue-700">in one place.</span>
         </h1>
         <p className="mt-5 max-w-lg text-base leading-relaxed text-slate-500 sm:text-lg">
-          Match roles to your profile, send applications, and keep recruiter replies together.
+          Match roles, prepare tailored cover letters, and track applications—starting with portal
+          apply on employer sites.
         </p>
         <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
           <Link

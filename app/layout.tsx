@@ -11,7 +11,8 @@ const outfit = Outfit({
 
 export const metadata: Metadata = {
   title: 'JobFlow',
-  description: 'Match roles, send applications, and keep recruiter replies in one place.',
+  description:
+    'Match roles, draft cover letters with AI, and track applications on employer sites and by email.',
 }
 
 export const viewport: Viewport = {

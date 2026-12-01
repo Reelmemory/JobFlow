@@ -2,6 +2,7 @@ import { prisma } from './prisma'
 import { discover } from './discovery'
 import { prepareDraft } from './drafts'
 import { dispatch, reconcile, reconciliationCutoff } from './dispatch'
+import { isEmailSendEnabled } from './email-send-enabled'
 
 export async function runHunt() {
   const pending = await prisma.application.findMany({
@@ -16,6 +17,9 @@ export async function runHunt() {
       console.error('Auto-Hunt operation failed', error instanceof Error ? error.name : 'Unknown error')
       errors++
     }
+  }
+  if (!isEmailSendEnabled()) {
+    return { accounts: 0, processed: 0, errors, mailDisabled: true }
   }
   const users = await prisma.user.findMany({
     where: { autoHunt: true, huntResumeId: { not: null } },
