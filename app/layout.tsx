@@ -11,7 +11,8 @@ const outfit = Outfit({
 
 export const metadata: Metadata = {
   title: 'JobFlow',
-  description: 'Match roles, send applications, and keep recruiter replies in one place.',
+  description:
+    'Match roles, draft cover letters with AI, and track applications on employer sites and by email.',
 }
 
 export const viewport: Viewport = {
@@ -28,7 +29,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={outfit.variable} suppressHydrationWarning>
       <body
-        className="min-h-screen overflow-x-hidden bg-slate-50 font-sans text-slate-900 antialiased"
+        className="min-h-screen overflow-x-hidden bg-stone-50 font-sans text-stone-900 antialiased"
         suppressHydrationWarning
       >
         <ClerkProvider

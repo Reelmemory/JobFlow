@@ -16,7 +16,7 @@ export function BrandMark({
   return (
     <Link href={href} className="inline-flex items-center gap-2.5 group">
       <span
-        className={`${mark} relative grid place-items-center rounded-md bg-blue-700`}
+        className={`${mark} relative grid place-items-center rounded-md bg-teal-700`}
         aria-hidden
       >
         <svg viewBox="0 0 24 24" className="h-[58%] w-[58%] text-white" fill="none">
@@ -37,7 +37,7 @@ export function BrandMark({
       </span>
       <span
         className={`${type} font-semibold tracking-tight ${
-          onDark ? 'text-white group-hover:text-slate-100' : 'text-slate-900 group-hover:text-slate-700'
+          onDark ? 'text-white group-hover:text-stone-100' : 'text-stone-900 group-hover:text-stone-700'
         }`}
       >
         JobFlow

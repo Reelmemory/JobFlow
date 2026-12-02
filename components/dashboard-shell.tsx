@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { UserButton, useAuth } from '@clerk/nextjs'
 import { BrandMark } from '@/components/brand-mark'
 
@@ -17,9 +18,11 @@ const nav = [
 function NavLinks({
   onNavigate,
   className = '',
+  emailSendEnabled = true,
 }: {
   onNavigate?: () => void
   className?: string
+  emailSendEnabled?: boolean
 }) {
   const pathname = usePathname()
 
@@ -36,11 +39,14 @@ function NavLinks({
             onClick={onNavigate}
             className={`block px-3 py-2.5 rounded-lg text-sm transition-colors ${
               active
-                ? 'bg-blue-600 text-white'
-                : 'text-slate-200 hover:bg-slate-800'
+                ? 'bg-teal-700 text-white'
+                : 'text-stone-200 hover:bg-stone-800'
             }`}
           >
             {item.label}
+            {item.href === '/dashboard/inbox' && !emailSendEnabled && (
+              <span className="block text-xs font-normal text-slate-400">With email setup</span>
+            )}
           </Link>
         )
       })}
@@ -48,14 +54,29 @@ function NavLinks({
   )
 }
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+export function DashboardShell({
+  children,
+  emailSendEnabled = true,
+}: {
+  children: React.ReactNode
+  emailSendEnabled?: boolean
+}) {
   const { isLoaded, isSignedIn } = useAuth()
+  const router = useRouter()
+  const sessionRefreshAttempted = useRef(false)
   useEffect(() => {
-    const restored = (event: PageTransitionEvent) => { if (event.persisted) window.location.reload() }
-    window.addEventListener("pageshow", restored)
-    if (isLoaded && !isSignedIn) window.location.replace("/sign-in")
-    return () => window.removeEventListener("pageshow", restored)
-  }, [isLoaded, isSignedIn])
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload()
+    }
+    window.addEventListener('pageshow', restored)
+    return () => window.removeEventListener('pageshow', restored)
+  }, [])
+  useEffect(() => {
+    if (isLoaded && !isSignedIn && !sessionRefreshAttempted.current) {
+      sessionRefreshAttempted.current = true
+      router.refresh()
+    }
+  }, [isLoaded, isSignedIn, router])
   const pathname = usePathname()
   const [openPath, setOpenPath] = useState<string | null>(null)
   const menuOpen = openPath === pathname
@@ -72,10 +93,18 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     }
   }, [menuOpen])
 
-  if (!isLoaded || !isSignedIn) return null
+  // `/dashboard` is already guarded by proxy.ts + layout auth.protect(). Avoid
+  // client-side replace("/sign-in") here — it races Clerk hydration and loops with sign-in.
+  if (!isLoaded || !isSignedIn) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-stone-50 text-stone-600">
+        <p className="text-sm">Loading your workspace…</p>
+      </div>
+    )
+  }
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
-      <header className="md:hidden sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <header className="md:hidden sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-stone-200 bg-stone-50 px-4 py-3 shadow-sm">
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
@@ -102,7 +131,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-slate-900 p-4 text-white shadow-xl transition-transform duration-200 ease-out md:static md:z-auto md:w-64 md:max-w-none md:translate-x-0 md:shadow-none ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-stone-900 p-4 text-white shadow-xl transition-transform duration-200 ease-out md:static md:z-auto md:w-64 md:max-w-none md:translate-x-0 md:shadow-none ${
           menuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -111,7 +140,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setMenuOpen(false)}
-            className="rounded-lg p-2 text-slate-300 hover:bg-slate-800 md:hidden"
+            className="rounded-lg p-2 text-stone-300 hover:bg-stone-800 md:hidden"
             aria-label="Close menu"
           >
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
@@ -121,10 +150,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          <NavLinks onNavigate={() => setMenuOpen(false)} />
+          <NavLinks
+            onNavigate={() => setMenuOpen(false)}
+            emailSendEnabled={emailSendEnabled}
+          />
         </div>
 
-        <div className="hidden border-t border-slate-700 pt-4 md:block">
+        <div className="hidden border-t border-stone-700 pt-4 md:block">
           <UserButton />
         </div>
       </aside>

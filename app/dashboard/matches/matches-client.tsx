@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useAuthedJson } from '@/lib/use-authed-json'
 import { stripHtmlToPlainText } from '@/lib/strip-html'
 import { refreshJobsAction } from './actions'
+import { PortalModeNotice } from '@/components/portal-mode-notice'
 import { ApplyMethodBadge } from '@/components/apply-method-badge'
 import type { ApplyMethod } from '@/lib/apply-method'
 
@@ -56,11 +57,17 @@ type ApplyFilter = 'all' | ApplyMethod
 
 function matchColor(score: number) {
   if (score >= 75) return 'text-green-600 bg-green-50'
-  if (score >= 55) return 'text-blue-600 bg-blue-50'
+  if (score >= 55) return 'text-teal-600 bg-teal-50'
   return 'text-slate-600 bg-slate-100'
 }
 
-export function MatchesClient({ initial }: { initial: JobsResponse }) {
+export function MatchesClient({
+  initial,
+  emailSendEnabled = true,
+}: {
+  initial: JobsResponse
+  emailSendEnabled?: boolean
+}) {
   const [jobs, setJobs] = useState<Job[]>(initial.jobs || [])
   const [meta, setMeta] = useState<JobsResponse>(initial)
   const [loading, setLoading] = useState(false)
@@ -69,7 +76,9 @@ export function MatchesClient({ initial }: { initial: JobsResponse }) {
   const [message, setMessage] = useState('')
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all')
   const [remoteFilter, setRemoteFilter] = useState<RemoteFilter>('all')
-  const [applyFilter, setApplyFilter] = useState<ApplyFilter>('all')
+  const [applyFilter, setApplyFilter] = useState<ApplyFilter>(
+    emailSendEnabled ? 'all' : 'portal',
+  )
   const [minMatch, setMinMatch] = useState(0)
   const [hideApplied, setHideApplied] = useState(true)
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -120,7 +129,7 @@ export function MatchesClient({ initial }: { initial: JobsResponse }) {
       if (!ok) { setMessage(error || 'Could not prepare draft'); return }
       setJobs(prev => setAppliedLocal(prev, job.id))
       setMessage(
-        job.applyMethod === 'email'
+        emailSendEnabled && job.applyMethod === 'email'
           ? 'Draft saved. Open Applications to review and send by email.'
           : 'Draft saved. Open Applications to copy your letter and apply on the employer site.',
       )
@@ -140,8 +149,8 @@ export function MatchesClient({ initial }: { initial: JobsResponse }) {
         <div>
           <h1 className="text-2xl font-bold mb-2 sm:text-3xl">Job Matches</h1>
           <p className="text-slate-600 max-w-2xl text-sm sm:text-base">
-            Live listings from MyJobMag Nigeria, Remotive, public Greenhouse/Lever boards, and Techmap (if configured).
-            Scores use your profile resume, roles, and locations.
+            Listings from Nigeria feeds, Remotive, ATS boards, RemoteOK, and more — scored to your roles.
+            {!emailSendEnabled && ' Use portal apply or filter by Apply via while email is off.'}
           </p>
         </div>
         <button
@@ -153,6 +162,8 @@ export function MatchesClient({ initial }: { initial: JobsResponse }) {
           {loading ? 'Refreshing…' : 'Refresh jobs'}
         </button>
       </div>
+
+      {!emailSendEnabled && <PortalModeNotice />}
 
       {!meta.hasResume && !loading && (
         <div className="mb-4 p-4 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-900">
@@ -298,7 +309,7 @@ export function MatchesClient({ initial }: { initial: JobsResponse }) {
                     <button
                       type="button"
                       onClick={() => setExpandedId(expanded ? null : job.id)}
-                      className="text-xs text-blue-600 mt-2 hover:underline"
+                      className="text-xs text-teal-600 mt-2 hover:underline"
                     >
                       {expanded ? 'Show less' : 'Show full description'}
                     </button>
@@ -319,7 +330,7 @@ export function MatchesClient({ initial }: { initial: JobsResponse }) {
                       type="button"
                       onClick={() => applyWithAI(job)}
                       disabled={applying === job.id}
-                      className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
+                      className="bg-teal-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-teal-700 disabled:opacity-50"
                     >
                       {applying === job.id ? 'Preparing…' : 'Prepare draft'}
                     </button>

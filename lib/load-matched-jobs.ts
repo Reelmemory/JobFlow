@@ -22,6 +22,7 @@ export async function loadMatchedJobs(clerkId: string) {
     sources,
     hasResume: Boolean(user.profile?.currentResumeId),
     profileComplete: Boolean(user.profile?.targetRoles.length),
+    appliedCount: apps.length,
     dbWarning: undefined,
     error: undefined,
   }

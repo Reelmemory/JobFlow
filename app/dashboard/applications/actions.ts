@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { dispatch } from '@/lib/dispatch'
 import { prepareDraft } from '@/lib/drafts'
+import { isEmailSendEnabled } from '@/lib/email-send-enabled'
 
 export async function applicationAction(form: FormData) {
   const { userId: clerkId } = await auth.protect()
@@ -18,7 +19,10 @@ export async function applicationAction(form: FormData) {
     await prepareDraft(user.id, app.jobId, false, true)
   else if (form.get('action') === 'mark-portal') {
     const listingUrl = app.jobUrl || ''
-    if (app.applyEmail) message = 'This listing uses email apply. Use Send instead.'
+    if (app.applyEmail)
+      message = isEmailSendEnabled()
+        ? 'This listing uses email apply. Use Send instead.'
+        : 'This listing has an email address. Configure mail later or apply on the original posting.'
     else if (!/^https?:\/\//i.test(listingUrl))
       message = 'No employer apply link on file.'
     else if (app.submittedAt && ['submitted', 'queued', 'delivered'].includes(app.delivery))
@@ -35,10 +39,14 @@ export async function applicationAction(form: FormData) {
       })
       message = 'Marked as submitted on the employer site.'
     }
-  } else
-    message =
-      (await dispatch(user.id, app.id, false, String(form.get('reviewed') || 'unreviewed'))) ||
-      'Review application.'
+  } else if (form.get('action') === 'send' || form.get('action') === 'check') {
+    if (form.get('action') === 'send' && !isEmailSendEnabled())
+      message = 'Email sending is not configured yet.'
+    else
+      message =
+        (await dispatch(user.id, app.id, false, String(form.get('reviewed') || 'unreviewed'))) ||
+        'Review application.'
+  } else message = 'No action selected.'
   revalidatePath('/dashboard')
   revalidatePath('/dashboard/applications')
   redirect('/dashboard/applications?message=' + encodeURIComponent(message) + '#app-' + app.id)
