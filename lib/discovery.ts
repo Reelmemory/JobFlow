@@ -1,3 +1,4 @@
+import { employerConflict } from './nigeria-jobs'
 import { sandboxListing } from './sandbox-listing'
 import type { Profile } from '@prisma/client'
 import { prisma } from './prisma'
@@ -82,6 +83,7 @@ export function assess(job: Listing, profile: Profile | null) {
       remoteLocationOpen
     : locations.some((l) => l !== 'remote' && location.includes(l))
   const reasons: string[] = []
+  if (job.description.startsWith(employerConflict)) reasons.push(employerConflict)
   if (related) reasons.push(`${related}. Review the title and responsibilities.`)
   if (
     !locationFits ||

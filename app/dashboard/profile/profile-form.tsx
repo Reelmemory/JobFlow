@@ -206,7 +206,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormState }) {
 
         <div className="border-t pt-6 space-y-6">
           <p className="text-sm text-slate-500">
-            Preferences drive Job Matches scoring and Auto-Hunt when email sending is configured.
+            Job Matches and daily drafts use these preferences. Include Internship to search across fields.
           </p>
           <div>
             <label className="block text-sm font-medium mb-1">Target roles (comma-separated)</label>

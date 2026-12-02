@@ -176,7 +176,7 @@ test('scheduled application lifecycle in an isolated PostgreSQL cluster', async 
     .get('/feeds/ng/jobsxml_by_categories.xml')
     .reply(
       200,
-      '<rss><channel><item><position>Junior IT Support</position><company>Expired XML</company><link>https://training.test/closed</link><expiryDate>2020-01-01</expiryDate><description>Closed</description></item></channel></rss>',
+      '<rss><channel><item><title>Junior IT Support at Actual Employer</title><position>Junior IT Support</position><company>Expired XML</company><link>https://training.test/closed</link><expiryDate>2020-01-01</expiryDate><description>Closed</description></item></channel></rss>',
     )
   nock('https://boards-api.greenhouse.io').persist().get(/.*/).reply(200, { jobs: [] })
   nock('https://api.lever.co').persist().get(/.*/).reply(200, [])
@@ -323,6 +323,10 @@ test('scheduled application lifecycle in an isolated PostgreSQL cluster', async 
   )
   assert.equal(sends, 1)
   const { assess } = await import('../lib/discovery')
+  const { fetchNigeriaJobs } = await import('../lib/nigeria-jobs')
+  const [conflict] = await fetchNigeriaJobs()
+  assert.equal(conflict.company, 'Actual Employer')
+  assert.match(assess(conflict, null)!.reason, /Conflicting employer/)
   const { localDraft } = await import('../lib/local-draft')
   const vacancy = {
     title: 'Marketing Intern',

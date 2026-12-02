@@ -67,13 +67,13 @@ export async function HuntSettings({ clerkId }: { clerkId: string }) {
       </p>
       {!user?.resumes.length && <p>Upload a CV to enable daily drafts.</p>}
       <form action={configure} className="flex flex-wrap items-end gap-3">
-        <label className="text-sm">
+        <label className="text-sm min-w-0 max-w-full">
           CV version
           <select
             required
             name="cv"
             defaultValue={user?.huntResumeId || user?.resumes[0]?.id}
-            className="block rounded border p-2"
+            className="block max-w-full rounded border p-2"
           >
             {user?.resumes.map((cv) => (
               <option key={cv.id} value={cv.id}>

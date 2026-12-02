@@ -118,6 +118,10 @@ async function verify(input) {
           await page.locator('article h2').innerText(),
           (await page.getByText(/Local starter letter/).count()) ? 'local starter' : 'AI',
         )
+        if (await page.getByText(/Local starter letter/).count())
+          console.log(
+            (await page.getByText(/Local starter letter/).innerText()).split('Local starter')[0],
+          )
         const marker = 'Private fixture ' + randomUUID()
         await letter.fill(marker)
         await page.getByText('Save letter for manual review').click()

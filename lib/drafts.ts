@@ -76,7 +76,11 @@ export async function prepareDraft(
       const status = error && typeof error === 'object' && 'status' in error ? error.status : null
       coverLetter = localDraft(cv.text, job)
       reasons.push(
-        (status === 402 ? 'AI provider requires billing.' : 'AI drafting unavailable.') +
+        (status === 402
+          ? 'AI provider requires billing.'
+          : typeof status === 'number'
+            ? 'AI provider returned HTTP ' + status + '.'
+            : 'AI drafting unavailable or output invalid.') +
           ' Local starter letter. Check the CV excerpt, add relevant details and verify all requirements, or retry.',
       )
     }
