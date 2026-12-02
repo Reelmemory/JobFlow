@@ -77,7 +77,7 @@ export function MatchesClient({
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all')
   const [remoteFilter, setRemoteFilter] = useState<RemoteFilter>('all')
   const [applyFilter, setApplyFilter] = useState<ApplyFilter>(
-    emailSendEnabled ? 'all' : 'portal',
+    'all',
   )
   const [minMatch, setMinMatch] = useState(0)
   const [hideApplied, setHideApplied] = useState(true)

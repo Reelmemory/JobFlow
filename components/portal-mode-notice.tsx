@@ -8,12 +8,12 @@ export function PortalModeNotice({ className = '' }: { className?: string }) {
       className={`mb-6 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-950 ${className}`}
       role="status"
     >
-      <strong className="font-medium">Portal apply mode.</strong> Prepare drafts with Grok, apply on
+      <strong className="font-medium">Portal apply mode.</strong> Review your drafts, apply on
       employer sites, then mark submitted on{' '}
       <Link href="/dashboard/applications" className="underline font-medium">
         Applications
       </Link>
-      . Email send and inbox arrive after your domain and Mailgun are configured.
+      . Automatic sending is off.
     </div>
   )
 }

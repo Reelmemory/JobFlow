@@ -94,6 +94,8 @@ test('scheduled application lifecycle in an isolated PostgreSQL cluster', async 
       'INSERT INTO "User" (id,"clerkId",email,"updatedAt","autoHunt") VALUES (\'legacy\',\'legacy\',\'legacy@example.test\',NOW(),true)',
     )
     await legacy.query(await readFile('prisma/upgrade-auto-hunt.sql', 'utf8'))
+    for (let i = 0; i < 2; i++)
+      await legacy.query(await readFile('prisma/upgrade-daily-drafts.sql', 'utf8'))
     const old = await legacy.query('SELECT * FROM "User" WHERE id=\'legacy\'')
     assert.equal(old.rows[0].autoHunt, false)
     assert.equal(old.rows[0].dailyQuota, 3)
@@ -320,6 +322,66 @@ test('scheduled application lifecycle in an isolated PostgreSQL cluster', async 
     'submitted',
   )
   assert.equal(sends, 1)
+  const { assess } = await import('../lib/discovery')
+  const { localDraft } = await import('../lib/local-draft')
+  const vacancy = {
+    title: 'Marketing Intern',
+    location: 'Nigeria',
+    company: 'T',
+    remote: false,
+    url: listing.url,
+    description: 'Training',
+  }
+  assert.ok(assess(vacancy, null)?.dailyCandidate)
+  assert.ok(assess({ ...vacancy, title: 'Graduate Programme' }, null)?.dailyCandidate)
+  assert.equal(
+    assess({ ...vacancy, title: 'Senior Engineer', description: 'Mentor interns' }, null),
+    null,
+  )
+  assert.equal(
+    assess({ ...vacancy, title: 'Customer Support', description: 'Keep it simple' }, null),
+    null,
+  )
+  assert.equal(assess({ ...vacancy, remote: true, location: 'USA' }, null)?.dailyCandidate, false)
+  assert.match(assess({ ...vacancy, remote: true, location: '' }, null)!.reason, /eligibility/)
+  const allStates = assess(
+    { ...vacancy, source: 'myjobmag', location: 'All', title: 'Project Manager (Intern)' },
+    null,
+  )
+  assert.ok(allStates?.dailyCandidate && allStates.needsReview)
+  const excerpt = 'I completed marketing training at school.'
+  const starter = localDraft(excerpt + '\nContact skills@private.test', vacancy)
+  assert.ok(starter.includes(excerpt) && !starter.includes('@'))
+  await storeResume(b.id, new File([evidence], 'pinned.txt'))
+  const pinned = (await prisma.profile.findUniqueOrThrow({ where: { userId: b.id } }))
+    .currentResumeId
+  await storeResume(b.id, new File(['Newer CV for this test account only.'], 'latest.txt'))
+  await prisma.user.update({
+    where: { id: b.id },
+    data: { draftHunt: true, huntResumeId: pinned, dailyQuota: 2 },
+  })
+  process.env.MAIL_MODE = 'off'
+  const daily = await Promise.all([tick(), tick()])
+  for (const run of daily) assert.equal(run.status, 200)
+  const saved = await prisma.application.findMany({ where: { userId: b.id } })
+  assert.equal(saved.length, 2)
+  assert.ok(
+    saved.every(
+      (d) =>
+        d.resumeId === pinned &&
+        d.source === 'daily-draft' &&
+        d.coverLetter.includes(evidence) &&
+        d.reviewReason &&
+        !d.submittedAt,
+    ),
+  )
+  assert.equal((await (await tick()).json()).processed, 0)
+  process.env.MAIL_MODE = 'sandbox'
+  await prisma.user.update({ where: { id: b.id }, data: { draftDay: '2000-01-01', dailyQuota: 1 } })
+  assert.equal((await (await tick()).json()).processed, 1)
+  assert.equal(sends, 1)
+  await prisma.user.update({ where: { id: b.id }, data: { draftHunt: false, dailyQuota: 3 } })
+  assert.equal((await (await tick()).json()).processed, 0)
   const manual = apps.find((app) => app.company === 'Unclear')!
   nock.cleanAll()
   nock('https://api.mailgun.net')
