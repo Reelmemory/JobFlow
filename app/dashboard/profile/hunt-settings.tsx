@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation'
+import { MAX_DAILY_DRAFTS, runDailyDrafts } from '@/lib/daily-drafts'
 import { auth } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
@@ -8,22 +10,35 @@ async function configure(form: FormData) {
   'use server'
   const { userId: clerkId } = await auth.protect()
   const user = await getOrCreateUser(clerkId)
+  if (form.get('mode') === 'run') {
+    const count = await runDailyDrafts(user.id)
+    revalidatePath('/dashboard')
+    revalidatePath('/dashboard/applications')
+    const message = count
+      ? 'New daily drafts for review: ' + count
+      : 'No new drafts. Check your cap and preferences or browse Job Matches.'
+    redirect('/dashboard/applications?review=1&message=' + encodeURIComponent(message))
+  }
   if (form.get('mode') === 'pause')
-    await prisma.user.update({ where: { id: user.id }, data: { autoHunt: false } })
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { autoHunt: false, draftHunt: false },
+    })
   else {
     const cap = Number(form.get('cap')),
       resumeId = String(form.get('cv'))
-    if (!isEmailSendEnabled())
+    const email = form.get('email') === 'yes'
+    if (email && !isEmailSendEnabled())
       throw new Error('Auto-Hunt needs email sending. Configure your domain and Mailgun first.')
-    if (!Number.isInteger(cap) || cap < 1 || cap > 100)
-      throw new Error('Choose a daily cap from 1 to 100.')
+    if (!Number.isInteger(cap) || cap < 1 || cap > (email ? 100 : MAX_DAILY_DRAFTS))
+      throw new Error('Choose a valid daily cap.')
     await prisma.resume.findFirstOrThrow({
       where: { id: resumeId, userId: user.id },
       select: { id: true },
     })
     await prisma.user.update({
       where: { id: user.id },
-      data: { autoHunt: true, dailyQuota: cap, huntResumeId: resumeId },
+      data: { autoHunt: email, draftHunt: !email, dailyQuota: cap, huntResumeId: resumeId },
     })
   }
   revalidatePath('/dashboard/profile')
@@ -42,26 +57,23 @@ export async function HuntSettings({ clerkId }: { clerkId: string }) {
   })
   return (
     <section className="mt-6 max-w-2xl rounded-xl bg-white border p-5 space-y-3">
-      <h2 className="font-semibold">Auto-Hunt · {user?.autoHunt ? 'Enabled' : 'Paused'}</h2>
-      {mailEnabled ? (
-        <p className="text-sm">
-          Auto-Hunt uses your saved preferences and emails eligible employers with the CV you choose.
-          Portal listings stay in Applications for you to apply manually.
-        </p>
-      ) : (
-        <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3">
-          Email sending is off. Use Job Matches and Applications for portal apply until your domain is
-          ready. Auto-Hunt will unlock after Mailgun is configured.
-        </p>
-      )}
+      <h2 className="font-semibold">
+        Auto-Hunt · {user?.draftHunt ? 'Daily drafts' : user?.autoHunt ? 'Email mode' : 'Paused'}
+      </h2>
+      <p className="text-sm">
+        Daily drafts use your saved roles, locations and selected CV. Review the letter and submit
+        on the employer site yourself. The scheduled search runs around 8 am Lagos time. Pausing
+        stops new drafts. Work already started can finish.
+      </p>
+      {!user?.resumes.length && <p>Upload a CV to enable daily drafts.</p>}
       <form action={configure} className="flex flex-wrap items-end gap-3">
-        <label className="text-sm">
+        <label className="text-sm min-w-0 max-w-full">
           CV version
           <select
             required
             name="cv"
             defaultValue={user?.huntResumeId || user?.resumes[0]?.id}
-            className="block rounded border p-2"
+            className="block max-w-full rounded border p-2"
           >
             {user?.resumes.map((cv) => (
               <option key={cv.id} value={cv.id}>
@@ -71,22 +83,32 @@ export async function HuntSettings({ clerkId }: { clerkId: string }) {
           </select>
         </label>
         <label className="text-sm">
-          Daily cap (UTC)
+          Daily cap (UTC, up to 5 drafts)
           <input
             className="block w-20 rounded border p-2"
             name="cap"
             type="number"
             min="1"
-            max="100"
+            max={mailEnabled ? 100 : MAX_DAILY_DRAFTS}
             required
-            defaultValue={user?.dailyQuota ?? 3}
+            defaultValue={Math.min(user?.dailyQuota ?? 3, mailEnabled ? 100 : MAX_DAILY_DRAFTS)}
           />
         </label>
+        {mailEnabled && (
+          <label className="text-sm">
+            <input type="checkbox" name="email" value="yes" defaultChecked={user?.autoHunt} />{' '}
+            Switch to automatic email applications (cap applies to sends)
+          </label>
+        )}
         <button
-          disabled={!user?.resumes.length || !mailEnabled}
+          disabled={!user?.resumes.length}
           className="rounded bg-teal-600 text-white px-4 py-2 disabled:opacity-50"
         >
-          {user?.autoHunt ? 'Save Auto-Hunt' : 'Enable Auto-Hunt'}
+          {user?.autoHunt || user?.draftHunt
+            ? 'Save Auto-Hunt'
+            : mailEnabled
+              ? 'Enable Auto-Hunt'
+              : 'Enable daily drafts'}
         </button>
       </form>
       {user?.autoHunt && !mailEnabled && (
@@ -95,8 +117,13 @@ export async function HuntSettings({ clerkId }: { clerkId: string }) {
           configured. Pause below to avoid confusion.
         </p>
       )}
-      {user?.autoHunt && (
-        <form action={configure}>
+      {(user?.autoHunt || user?.draftHunt) && (
+        <form action={configure} className="flex flex-wrap gap-4">
+          {user.draftHunt && (
+            <button name="mode" value="run" className="text-teal-700 underline">
+              Run now within today’s cap
+            </button>
+          )}
           <button name="mode" value="pause" className="underline">
             Pause Auto-Hunt
           </button>

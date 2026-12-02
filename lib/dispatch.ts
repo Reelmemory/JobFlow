@@ -117,7 +117,7 @@ export async function dispatch(userId: string, id: string, automatic: boolean, r
       return { message: 'Application address or preferences changed. Review the listing.' } as const
     if (automatic) {
       if (
-        !user.autoHunt ||
+        !user.autoHunt || user.draftHunt ||
         user.huntResumeId !== app.resumeId ||
         fit.needsReview ||
         app.reviewReason ||

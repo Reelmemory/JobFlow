@@ -91,6 +91,56 @@ async function verify(input) {
     console.log(
       'Refresh, profile action PDF upload, API DOCX/TXT uploads, exact bytes and cross-account denial passed',
     )
+    if (process.env.JOBFLOW_QA_CRON_SECRET) {
+      const tick = async () => {
+        const response = await page.request.get(base + '/api/cron/hunt', {
+          headers: { authorization: 'Bearer ' + process.env.JOBFLOW_QA_CRON_SECRET },
+          timeout: 180000,
+        })
+        assert.equal(response.status(), 200)
+        return response.json()
+      }
+      assert.equal((await tick()).accounts, 0)
+      assert.equal((await page.request.get(base + '/api/cron/hunt')).status(), 401)
+      await page.reload()
+      await page.locator('input[name=cap]').fill('1')
+      await page.getByText('Enable daily drafts', { exact: true }).click()
+      await page.getByText('Pause Auto-Hunt', { exact: true }).waitFor()
+      try {
+        assert.equal((await tick()).processed, 1, 'Expected a new live match')
+        assert.equal((await tick()).processed, 0)
+        await page.goto(base + '/dashboard/applications?review=1')
+        await page.getByText('Edit letter', { exact: true }).click()
+        const letter = page.locator('textarea[name=letter]')
+        assert.ok((await letter.inputValue()).length > 30)
+        console.log(
+          'Scheduled draft',
+          await page.locator('article h2').innerText(),
+          (await page.getByText(/Local starter letter/).count()) ? 'local starter' : 'AI',
+        )
+        if (await page.getByText(/Local starter letter/).count())
+          console.log(
+            (await page.getByText(/Local starter letter/).innerText()).split('Local starter')[0],
+          )
+        const marker = 'Private fixture ' + randomUUID()
+        await letter.fill(marker)
+        await page.getByText('Save letter for manual review').click()
+        await page.getByText('Letter saved.', { exact: true }).waitFor()
+        await b.page.goto(base + '/dashboard/applications')
+        assert.equal((await b.page.content()).includes(marker), false)
+        await page.getByText('Mark submitted on site', { exact: true }).click()
+        await page.getByText('Recorded your submission on the employer site.').waitFor()
+        assert.equal((await tick()).processed, 0)
+      } finally {
+        await page.goto(base + '/dashboard/profile')
+        await page.getByText('Pause Auto-Hunt', { exact: true }).click()
+        await page.getByText('Enable daily drafts', { exact: true }).waitFor()
+      }
+      assert.equal((await tick()).accounts, 0)
+      console.log(
+        'Daily scheduling, cap, repeat, edit, isolation, portal tracking and pause passed',
+      )
+    }
     await page.locator('.cl-userButtonTrigger:visible').first().click()
     await page.getByText('Sign out', { exact: true }).last().click()
     await page.waitForURL((url) => !url.pathname.startsWith('/dashboard'), { timeout: 20000 })
@@ -138,6 +188,10 @@ const main = async () => {
   await verify(url)
 }
 main().catch((error) => {
-  console.error(String(error.message).replace(/_vercel_share=[^\s&]+/g, '_vercel_share=[redacted]'))
+  console.error(
+    String(error.message)
+      .replaceAll(process.env.JOBFLOW_QA_CRON_SECRET || 'REDACTED', '[redacted]')
+      .replace(/_vercel_share=[^\s&]+/g, '_vercel_share=[redacted]'),
+  )
   process.exitCode = 1
 })

@@ -14,6 +14,9 @@ model User {
   name         String?
   inboxAddress String?  @unique
   autoHunt     Boolean  @default(false)
+  draftHunt    Boolean  @default(false)
+  draftDay     String?
+  draftCount   Int      @default(0)
   dailyQuota   Int      @default(3)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt

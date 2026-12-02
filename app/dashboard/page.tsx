@@ -62,6 +62,22 @@ export default async function DashboardPage() {
     <div>
       <h1 className="text-2xl font-bold mb-2 sm:text-3xl">Dashboard</h1>
       <PortalModeNotice />
+      {user?.draftHunt ? (
+        <p className="mb-4">
+          Daily draft slots used today (UTC) ·{' '}
+          {user.draftDay === new Date().toISOString().slice(0, 10) ? user.draftCount : 0} of{' '}
+          {user.dailyQuota}.{' '}
+          <Link className="text-teal-700 underline" href="/dashboard/applications?review=1">
+            Review drafts
+          </Link>
+        </p>
+      ) : (
+        !user?.autoHunt && (
+          <Link className="text-teal-700 underline" href="/dashboard/profile">
+            Set up daily drafts
+          </Link>
+        )
+      )}
       {mailEnabled && (
         <p className="text-slate-600 mb-6">
           <Link href="/dashboard/inbox">{replies} unread inbox messages</Link>

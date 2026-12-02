@@ -1,3 +1,4 @@
+import { employerConflict } from './nigeria-jobs'
 import { sandboxListing } from './sandbox-listing'
 import type { Profile } from '@prisma/client'
 import { prisma } from './prisma'
@@ -8,12 +9,15 @@ import { extractApplyEmail } from './extract-apply-email'
 import { scoreJobForProfile } from './match'
 import { classifyApplyMethod } from './apply-method'
 
-type Listing = Pick<JobSource, 'title' | 'company' | 'location' | 'description' | 'remote' | 'url'>
+type Listing = Pick<
+  JobSource,
+  'title' | 'company' | 'location' | 'description' | 'remote' | 'url'
+> & { source?: string }
 const SKIP_ROLE_WORDS = new Set(['junior', 'entry', 'level', 'computing', 'and', 'the', 'a', 'or'])
 const PROGRAM_TITLE =
   /\b(intern(ship)?s?|graduate trainee|management trainee|trainee program(?:me)?|graduate program(?:me)?|graduate scheme|industrial training|siwes|nysc|attachment|fresher|fresh graduate|early career|campus hire|young professional|entry level graduate)\b/i
 const SEEKS_PROGRAMS =
-  /\b(intern(ship)?|graduate trainee|trainee program|graduate program|management trainee|fresher|nysc|attachment|cloud internship|cloud training)\b/i
+  /^(intern(ship)?s?|graduate trainee|trainee program(me)?|graduate program(me)?|management trainee|fresher|nysc|attachment)$/i
 const words = (text: string): string[] =>
   text
     .toLowerCase()
@@ -29,22 +33,16 @@ function roleCoreTerms(role: string) {
 
 function matchesSavedRole(roles: string[], job: Listing): string | null {
   const title = words(job.title)
-  const blob = words(`${job.title} ${job.description.slice(0, 6000)}`)
-  for (const r of roles) {
+  for (const r of [...roles].sort((a, b) => roleCoreTerms(b).length - roleCoreTerms(a).length)) {
     const core = roleCoreTerms(r)
     if (!core.length) continue
     const inTitle = core.filter((w) => title.includes(w)).length
-    const inBlob = core.filter((w) => blob.includes(w)).length
     if (inTitle === core.length) return r
-    const needInTitle = Math.max(1, Math.ceil(core.length / 2))
-    if (inTitle >= needInTitle && inBlob === core.length) return r
   }
   return null
 }
 
 function relatedRoleMatch(roles: string[], job: Listing): string | null {
-  const roleText = roles.join(' ')
-  const titleBlob = `${job.title} ${job.description.slice(0, 4000)}`
   if (
     roles.some((r) => /\b(it support|help ?desk)\b/i.test(r)) &&
     /\b(ict|it officer|it technician|desktop support|technical support|service desk|systems admin)\b/i.test(
@@ -54,25 +52,8 @@ function relatedRoleMatch(roles: string[], job: Listing): string | null {
   ) {
     return 'Related IT support'
   }
-  if (
-    /\b(software|engineer|developer|frontend|backend|full[- ]?stack|cloud|devops|data|analyst)\b/i.test(
-      roleText,
-    ) &&
-    /\b(software|engineer|developer|frontend|backend|full[- ]?stack|cloud|devops|sre|platform)\b/i.test(
-      job.title,
-    ) &&
-    /\b(develop|engineer|typescript|python|react|api|infrastructure)\b/i.test(titleBlob)
-  ) {
-    return 'Related technology role'
-  }
-  if (SEEKS_PROGRAMS.test(roleText) && PROGRAM_TITLE.test(titleBlob)) {
+  if (roles.some((r) => SEEKS_PROGRAMS.test(r.trim())) && PROGRAM_TITLE.test(job.title)) {
     return 'Internship or graduate trainee programme'
-  }
-  if (
-    /\b(intern(ship)?|trainee|graduate)\b/i.test(roleText) &&
-    /\b(intern(ship)?|trainee|graduate|entry.level|early career)\b/i.test(titleBlob)
-  ) {
-    return 'Related early-career role'
   }
   return null
 }
@@ -93,21 +74,16 @@ export function assess(job: Listing, profile: Profile | null) {
     l.toLowerCase(),
   )
   const remoteLocationOpen =
-    !location ||
-    location === 'unspecified' ||
     location.includes(country.toLowerCase()) ||
     /^(worldwide|anywhere|global|worldwide remote)$/i.test(location)
   const locationFits = job.remote
     ? (profile?.remoteOnly ||
         locations.includes('remote') ||
-        locations.includes(country.toLowerCase())) && remoteLocationOpen
-    : locations.some(
-        (l) =>
-          l !== 'remote' &&
-          (location.includes(l) ||
-            (l === country.toLowerCase() && /\bnigeria\b/i.test(location + ' ' + job.company))),
-      )
+        locations.includes(country.toLowerCase())) &&
+      remoteLocationOpen
+    : locations.some((l) => l !== 'remote' && location.includes(l))
   const reasons: string[] = []
+  if (job.description.startsWith(employerConflict)) reasons.push(employerConflict)
   if (related) reasons.push(`${related}. Review the title and responsibilities.`)
   if (
     !locationFits ||
@@ -121,12 +97,12 @@ export function assess(job: Listing, profile: Profile | null) {
     job.description.matchAll(/\b(\d+)(?:\s*[-–]\s*\d+|\+)?\s*years?\b/gi),
     (m) => Number(m[1]),
   )
-  const earlyCareerListing = PROGRAM_TITLE.test(job.title + ' ' + job.description.slice(0, 3000))
-  if (
-    years.some((y) => y > (profile?.experienceYears || 0)) ||
-    (!earlyCareerListing && /\b(senior|lead|manager|principal)\b/i.test(job.title))
+  const earlyCareerListing = PROGRAM_TITLE.test(job.title)
+  const overExperience = years.some((y) => y > (profile?.experienceYears || 0))
+  const senior = /\b(senior|sr|lead|manager|principal|director|staff engineer|head of)\b/i.test(
+    job.title,
   )
-    reasons.push('Experience requirement needs review.')
+  if (overExperience || senior) reasons.push('Experience requirement needs review.')
   if (
     !years.length &&
     !earlyCareerListing &&
@@ -135,11 +111,34 @@ export function assess(job: Listing, profile: Profile | null) {
     )
   )
     reasons.push('Required experience is unclear.')
+  const eligibilityClear = !reasons.length
+  const broad = role && /^(intern(ship)?s?|graduate trainee)$/i.test(role)
+  const priority = (locationFits ? 4 : 0) + (eligibilityClear ? 2 : 0) + (role && !broad ? 1 : 0)
+  const uncertainRemote =
+    job.remote && /^(remote|unspecified|unknown|africa|emea|)$/i.test(location)
+  const uncertainNigeria =
+    job.source === 'myjobmag' &&
+    country.toLowerCase() === 'nigeria' &&
+    locations.includes('nigeria') &&
+    /^(all|unspecified|unknown|nationwide)$/i.test(location)
+  const explicitIntern =
+    /\b(intern|internship)\b/i.test(job.title) &&
+    !/\b(senior|principal|director|lead)\b/i.test(job.title)
+  const dailyCandidate =
+    (!senior || explicitIntern) &&
+    !overExperience &&
+    (locationFits ||
+      uncertainNigeria ||
+      (uncertainRemote && (profile?.remoteOnly || locations.includes('remote')))) &&
+    !/\b(?:US|UK|EU|USA)[- ]only\b/i.test(job.description) &&
+    !/\b(excluding|except|outside)\b/i.test(location)
   const email = extractApplyEmail(job.description)
   if (!email) reasons.push('Use the original posting to confirm how to apply.')
   return {
+    priority,
+    dailyCandidate,
     reason:
-      reasons.join(' ') ||
+      (reasons.length && [role, ...reasons].filter(Boolean).join(' · ')) ||
       `${role || related || 'Saved role'} matches your role, location and experience preferences.`,
     needsReview: reasons.length > 0,
     applyEmail: email,
@@ -151,12 +150,22 @@ export function assess(job: Listing, profile: Profile | null) {
   }
 }
 
-async function persistMatches(profile: Profile | null, listings: JobSource[]) {
+async function persistMatches(
+  profile: Profile | null,
+  listings: JobSource[],
+  daily?: { seen: Set<string>; limit: number },
+) {
   const matches = []
-  for (const job of listings) {
-    const fit = assess(job, profile)
-    if (!fit) continue
-    const fingerprint = jobFingerprint(job.title, job.company)
+  const ranked = listings
+    .flatMap((job) => {
+      const fit = assess(job, profile)
+      if (!fit) return []
+      const fingerprint = jobFingerprint(job.title, job.company)
+      if (daily && (!fit.dailyCandidate || daily.seen.has(fingerprint))) return []
+      return [{ job, fit, fingerprint, match: scoreJobForProfile(job, profile || {}) }]
+    })
+    .sort((a, b) => b.fit.priority - a.fit.priority || b.match - a.match)
+  for (const { job, fit, fingerprint, match } of ranked.slice(0, daily?.limit)) {
     const data = {
       externalId: job.id,
       title: job.title,
@@ -173,15 +182,19 @@ async function persistMatches(profile: Profile | null, listings: JobSource[]) {
       create: { fingerprint, ...data },
       update: data,
     })
-    matches.push({ ...job, ...fit, id: saved.id, match: scoreJobForProfile(job, profile || {}) })
+    matches.push({ ...job, ...fit, id: saved.id, match })
   }
-  return matches.sort((a, b) => b.match - a.match)
+  return matches
 }
 
-export async function discoverWithMeta(profile: Profile | null, clerkId?: string) {
+export async function discoverWithMeta(
+  profile: Profile | null,
+  clerkId?: string,
+  daily?: { seen: Set<string>; limit: number },
+) {
   const fixture = sandboxListing(clerkId)
   const listings = fixture ? [fixture] : await fetchAllJobs(process.env.TECHMAP_RAPIDAPI_KEY)
-  const matches = await persistMatches(profile, listings)
+  const matches = await persistMatches(profile, listings, daily)
   return {
     matches,
     fetchedTotal: listings.length,
@@ -189,6 +202,10 @@ export async function discoverWithMeta(profile: Profile | null, clerkId?: string
   }
 }
 
-export async function discover(profile: Profile | null, clerkId?: string) {
-  return (await discoverWithMeta(profile, clerkId)).matches
+export async function discover(
+  profile: Profile | null,
+  clerkId?: string,
+  daily?: { seen: Set<string>; limit: number },
+) {
+  return (await discoverWithMeta(profile, clerkId, daily)).matches
 }

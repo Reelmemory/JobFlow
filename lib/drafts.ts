@@ -3,12 +3,14 @@ import { sandboxListing } from './sandbox-listing'
 import { prisma } from './prisma'
 import { assess } from './discovery'
 import { generateCoverLetter } from './ai'
+import { localDraft } from './local-draft'
 
 export async function prepareDraft(
   userId: string,
   jobId: string,
   automatic = false,
   regenerate = false,
+  pinnedDailyCV?: string,
 ) {
   const [user, job] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { profile: true } }),
@@ -32,12 +34,14 @@ export async function prepareDraft(
   })
   const version = listingVersion(job)
   const fit = assess(job, user.profile)
-  const resumeId = automatic ? user.huntResumeId : user.profile?.currentResumeId
+  const resumeId = pinnedDailyCV ?? (automatic ? user.huntResumeId : user.profile?.currentResumeId)
   if (previous) {
+    if (pinnedDailyCV && (previous.source !== 'daily-draft' || previous.coverLetter))
+      return previous
     if (
       previous.delivery !== 'draft' ||
       !previous.fingerprint ||
-      (automatic && previous.source === 'manual')
+      (automatic && previous.source !== 'auto-hunt')
     )
       return previous
     if (
@@ -52,6 +56,7 @@ export async function prepareDraft(
     resumeId &&
     (await prisma.resume.findFirst({ where: { id: resumeId, userId }, select: { text: true } }))
   const reasons = fit?.needsReview ? [fit.reason] : []
+  if (pinnedDailyCV) reasons.push('Daily draft. Review and apply yourself.')
   if (!fit) reasons.push('Listing is outside the saved preferences.')
   let coverLetter = ''
   if (!cv) reasons.push('Upload and select a CV.')
@@ -66,8 +71,18 @@ export async function prepareDraft(
       })
       coverLetter = result.letter
       reasons.push(...result.missing)
-    } catch {
-      reasons.push('The AI provider could not prepare a verified draft. Retry preparation.')
+    } catch (error) {
+      if (previous?.coverLetter) return previous
+      const status = error && typeof error === 'object' && 'status' in error ? error.status : null
+      coverLetter = localDraft(cv.text, job)
+      reasons.push(
+        (status === 402
+          ? 'AI provider requires billing.'
+          : typeof status === 'number'
+            ? 'AI provider returned HTTP ' + status + '.'
+            : 'AI drafting unavailable or output invalid.') +
+          ' Local starter letter. Check the CV excerpt, add relevant details and verify all requirements, or retry.',
+      )
     }
   }
   const data = {
@@ -80,7 +95,7 @@ export async function prepareDraft(
     coverLetter,
     applyEmail: fit?.applyEmail,
     reviewReason: reasons.join(' ') || null,
-    source: automatic ? 'auto-hunt' : 'manual',
+    source: pinnedDailyCV ? 'daily-draft' : automatic ? 'auto-hunt' : 'manual',
   }
   const key = { userId, fingerprint: job.fingerprint }
   await prisma.application.createMany({ data: [{ ...key, ...data }], skipDuplicates: true })
@@ -89,6 +104,8 @@ export async function prepareDraft(
       where: {
         ...key,
         delivery: 'draft',
+        source: previous.source,
+        resumeId: previous.resumeId,
         listingVersion: previous.listingVersion,
         coverLetter: previous.coverLetter,
       },
