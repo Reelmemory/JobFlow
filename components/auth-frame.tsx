@@ -1,30 +1,37 @@
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { BrandMark } from '@/components/brand-mark'
+import { AuthAside } from '@/components/auth-aside'
 
 export function AuthFrame({
   mode,
   children,
 }: {
   mode: 'signin' | 'signup'
-  children: React.ReactNode
+  children: ReactNode
 }) {
   return (
-    <div className="min-h-screen bg-white text-slate-900">
-      <div className="h-0.5 w-full bg-blue-700" aria-hidden />
-      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
-        <div className="mb-8 flex items-center justify-between">
-          <BrandMark href="/" size="sm" onDark={false} />
-          <Link href="/" className="text-sm text-slate-500 hover:text-blue-800">
-            Back
-          </Link>
-        </div>
-        <div className={`auth-${mode} rounded-2xl border border-slate-200 bg-white p-5 sm:p-7`}>
-          <h1 className="mb-6 text-2xl font-semibold tracking-tight text-slate-900">
-            {mode === 'signin' ? 'Sign in to JobFlow' : 'Join JobFlow'}
+    <div className="min-h-screen bg-stone-50 text-stone-900 lg:grid lg:grid-cols-2">
+      <div className="flex min-h-screen flex-col justify-center px-6 py-10 sm:px-10">
+        <div className="mx-auto w-full max-w-md">
+          <div className="mb-8 flex items-center justify-between gap-4">
+            <BrandMark href="/" size="sm" onDark={false} />
+            <Link href="/" className="text-sm font-medium text-stone-500 hover:text-teal-800">
+              Home
+            </Link>
+          </div>
+          <h1 className="mb-1 text-2xl font-semibold tracking-tight">
+            {mode === 'signin' ? 'Sign in' : 'Create your account'}
           </h1>
-          {children}
+          <p className="mb-8 text-sm text-stone-500">
+            {mode === 'signin'
+              ? 'Access your matches, drafts, and application history.'
+              : 'Free while we are in beta. Set up in a few minutes.'}
+          </p>
+          <div className={`auth-${mode}`}>{children}</div>
         </div>
       </div>
+      <AuthAside mode={mode} />
     </div>
   )
 }

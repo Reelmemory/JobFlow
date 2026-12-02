@@ -40,7 +40,7 @@ export function OnboardingChecklist({
   ]
 
   return (
-    <div className="mb-8 rounded-xl border border-slate-200 bg-white p-5">
+    <div className="mb-8 rounded-xl border border-stone-200 bg-white p-5">
       <h2 className="font-semibold text-slate-900 mb-1">Getting started</h2>
       <p className="text-sm text-slate-500 mb-4">Portal apply flow — no email domain required.</p>
       <ol className="space-y-2">
@@ -59,7 +59,7 @@ export function OnboardingChecklist({
             {step.ok ? (
               <span className="text-slate-600">{step.label}</span>
             ) : (
-              <Link href={step.href} className="text-blue-700 underline">
+              <Link href={step.href} className="text-teal-700 underline">
                 {step.label}
               </Link>
             )}

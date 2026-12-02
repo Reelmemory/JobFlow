@@ -57,7 +57,7 @@ type ApplyFilter = 'all' | ApplyMethod
 
 function matchColor(score: number) {
   if (score >= 75) return 'text-green-600 bg-green-50'
-  if (score >= 55) return 'text-blue-600 bg-blue-50'
+  if (score >= 55) return 'text-teal-600 bg-teal-50'
   return 'text-slate-600 bg-slate-100'
 }
 
@@ -309,7 +309,7 @@ export function MatchesClient({
                     <button
                       type="button"
                       onClick={() => setExpandedId(expanded ? null : job.id)}
-                      className="text-xs text-blue-600 mt-2 hover:underline"
+                      className="text-xs text-teal-600 mt-2 hover:underline"
                     >
                       {expanded ? 'Show less' : 'Show full description'}
                     </button>
@@ -330,7 +330,7 @@ export function MatchesClient({
                       type="button"
                       onClick={() => applyWithAI(job)}
                       disabled={applying === job.id}
-                      className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
+                      className="bg-teal-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-teal-700 disabled:opacity-50"
                     >
                       {applying === job.id ? 'Preparing…' : 'Prepare draft'}
                     </button>

@@ -2,6 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
+/* JobFlow · Ink + sage */
+:root {
+  --jf-canvas: #fafaf9;
+  --jf-surface: #ffffff;
+  --jf-border: #d6d3d1;
+  --jf-ink: #1c1917;
+  --jf-muted: #78716c;
+  --jf-accent: #0f766e;
+  --jf-accent-hover: #0f5f59;
+  --jf-mint: #d1fae5;
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;

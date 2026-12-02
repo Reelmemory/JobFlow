@@ -104,7 +104,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormState }) {
         Attach your resume file. We extract the text and skills for matching and AI cover letters.
       </p>
       <p className="mb-6 text-sm">
-        <Link href="/dashboard/matches" className="text-blue-600 hover:underline">
+        <Link href="/dashboard/matches" className="text-teal-600 hover:underline">
           Go to Job Matches →
         </Link>
       </p>
@@ -134,7 +134,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormState }) {
             onClick={() => fileInputRef.current?.click()}
             className={`border-2 border-dashed rounded-xl p-6 sm:p-8 text-center cursor-pointer transition-colors ${
               dragOver
-                ? 'border-blue-500 bg-blue-50'
+                ? 'border-teal-500 bg-teal-50'
                 : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
             }`}
           >
@@ -176,7 +176,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormState }) {
                 {skills.slice(0, 24).map((skill) => (
                   <span
                     key={skill}
-                    className="text-xs bg-blue-50 text-blue-800 px-2 py-1 rounded-full"
+                    className="text-xs bg-teal-50 text-teal-800 px-2 py-1 rounded-full"
                   >
                     {skill}
                   </span>
@@ -190,7 +190,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormState }) {
               <button
                 type="button"
                 onClick={() => setShowPreview((v) => !v)}
-                className="text-sm text-blue-600 hover:underline"
+                className="text-sm text-teal-600 hover:underline"
               >
                 {showPreview ? 'Hide extracted text' : 'Show extracted text preview'}
               </button>
@@ -241,7 +241,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormState }) {
             type="button"
             onClick={saveProfile}
             disabled={saving}
-            className="w-full sm:w-auto bg-blue-600 text-white px-6 py-2.5 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+            className="w-full sm:w-auto bg-teal-600 text-white px-6 py-2.5 rounded-lg hover:bg-teal-700 disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save preferences'}
           </button>

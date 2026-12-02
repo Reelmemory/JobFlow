@@ -108,7 +108,7 @@ export default async function DashboardPage() {
           </>
         )}
         <div className="bg-white p-6 rounded-xl border shadow-sm">
-          <div className="text-2xl font-bold text-blue-600">{attention}</div>
+          <div className="text-2xl font-bold text-teal-600">{attention}</div>
           <div className="text-sm text-slate-500">
             <Link href="/dashboard/applications?review=1">Need your review</Link>
           </div>
@@ -118,7 +118,7 @@ export default async function DashboardPage() {
       <div className="flex flex-wrap gap-3 mb-8">
         <Link
           href="/dashboard/matches"
-          className="bg-blue-600 text-white px-5 py-2.5 rounded-lg text-sm hover:bg-blue-700"
+          className="bg-teal-600 text-white px-5 py-2.5 rounded-lg text-sm hover:bg-teal-700"
         >
           Browse matches
         </Link>
@@ -135,7 +135,7 @@ export default async function DashboardPage() {
         {applications.length === 0 ? (
           <p className="text-slate-500">
             No activity yet. Start on{' '}
-            <Link href="/dashboard/matches" className="text-blue-600 underline">
+            <Link href="/dashboard/matches" className="text-teal-600 underline">
               Job Matches
             </Link>
             .
@@ -147,7 +147,7 @@ export default async function DashboardPage() {
                 <div>
                   <Link
                     href={'/dashboard/applications#app-' + app.id}
-                    className="font-medium text-blue-800 hover:underline"
+                    className="font-medium text-teal-800 hover:underline"
                   >
                     {app.title}
                   </Link>

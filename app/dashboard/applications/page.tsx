@@ -30,7 +30,7 @@ export default async function ApplicationsPage({
     <div>
       <h1 className="text-3xl font-bold mb-2">Applications</h1>
       <PortalModeNotice className="mb-4" />
-      <div className="flex gap-4 text-blue-700 underline mb-5">
+      <div className="flex gap-4 text-teal-700 underline mb-5">
         <Link href="/dashboard/applications">All applications</Link>
         <Link href="?review=1">Needs review</Link>
       </div>
@@ -42,7 +42,7 @@ export default async function ApplicationsPage({
       {!apps.length && (
         <p className="text-slate-600">
           No applications yet.{' '}
-          <Link href="/dashboard/matches" className="text-blue-700 underline">
+          <Link href="/dashboard/matches" className="text-teal-700 underline">
             Prepare a draft from Job Matches
           </Link>
           .
@@ -79,7 +79,7 @@ export default async function ApplicationsPage({
           </p>
           {a.reviewReason && <p className="text-sm text-amber-800">{a.reviewReason}</p>}
           {a.applyEmail && <p className="text-sm">Application address · {a.applyEmail}</p>}
-          <div className="flex gap-4 text-sm text-blue-700">
+          <div className="flex gap-4 text-sm text-teal-700">
             {(a.jobUrl || a.notes)?.match(/^https?:\/\//i) && (
               <a href={a.jobUrl || a.notes || undefined} target="_blank" rel="noreferrer">
                 Original listing
@@ -108,7 +108,7 @@ export default async function ApplicationsPage({
                   href={listingUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700"
+                  className="rounded bg-teal-600 px-3 py-1.5 text-sm text-white hover:bg-teal-700"
                 >
                   Open apply page
                 </a>
@@ -119,7 +119,7 @@ export default async function ApplicationsPage({
             <input type="hidden" name="id" value={a.id} />
             <input type="hidden" name="reviewed" value={reviewVersion(a)} />
             {a.delivery === 'draft' && a.jobId && (
-              <button className="text-blue-700" name="action" value="prepare">
+              <button className="text-teal-700" name="action" value="prepare">
                 Prepare letter with current CV
               </button>
             )}
@@ -132,7 +132,7 @@ export default async function ApplicationsPage({
                   name="action"
                   value="send"
                   type="submit"
-                  className="rounded bg-blue-600 px-4 py-2 text-sm text-white"
+                  className="rounded bg-teal-600 px-4 py-2 text-sm text-white"
                 >
                   Send reviewed application
                 </button>
@@ -148,7 +148,7 @@ export default async function ApplicationsPage({
               </button>
             )}
             {a.delivery === 'queued' && (
-              <button name="action" value="check" className="text-blue-700">
+              <button name="action" value="check" className="text-teal-700">
                 Check provider status
               </button>
             )}

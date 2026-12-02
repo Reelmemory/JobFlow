@@ -84,7 +84,7 @@ export async function HuntSettings({ clerkId }: { clerkId: string }) {
         </label>
         <button
           disabled={!user?.resumes.length || !mailEnabled}
-          className="rounded bg-blue-600 text-white px-4 py-2 disabled:opacity-50"
+          className="rounded bg-teal-600 text-white px-4 py-2 disabled:opacity-50"
         >
           {user?.autoHunt ? 'Save Auto-Hunt' : 'Enable Auto-Hunt'}
         </button>

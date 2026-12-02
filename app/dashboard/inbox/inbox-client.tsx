@@ -82,7 +82,7 @@ export function InboxClient() {
                 type="button"
                 onClick={generateAddress}
                 disabled={generating}
-                className="w-full sm:w-auto text-xs bg-blue-600 text-white px-3 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                className="w-full sm:w-auto text-xs bg-teal-600 text-white px-3 py-2 rounded-lg hover:bg-teal-700 disabled:opacity-50"
               >
                 {generating ? 'Generating…' : 'Generate inbox address'}
               </button>
@@ -98,7 +98,7 @@ export function InboxClient() {
                   type="button"
                   onClick={() => selectEmail(email)}
                   className={`w-full text-left p-4 border-b hover:bg-slate-50 ${
-                    !email.isRead ? 'bg-blue-50' : ''
+                    !email.isRead ? 'bg-teal-50' : ''
                   } ${selected?.id === email.id ? 'lg:bg-slate-100' : ''}`}
                 >
                   <div className="font-medium text-sm truncate">{email.subject}</div>
@@ -122,7 +122,7 @@ export function InboxClient() {
               <button
                 type="button"
                 onClick={() => setSelected(null)}
-                className="lg:hidden mb-4 text-sm text-blue-600 hover:underline text-left"
+                className="lg:hidden mb-4 text-sm text-teal-600 hover:underline text-left"
               >
                 ← Back to list
               </button>
@@ -130,7 +130,7 @@ export function InboxClient() {
                 <h2 className="text-lg sm:text-xl font-semibold mb-1 break-words">{selected.subject}</h2>
                 <p className="text-sm text-slate-500 mb-4 break-all">From: {selected.from}</p>
                 <pre className="whitespace-pre-wrap text-sm text-slate-700 mb-6 break-words">
-                  {selected.applicationId && <a className="block text-blue-700 underline" href={"/dashboard/applications#app-"+selected.applicationId}>View linked application</a>}{selected.body}
+                  {selected.applicationId && <a className="block text-teal-700 underline" href={"/dashboard/applications#app-"+selected.applicationId}>View linked application</a>}{selected.body}
                 </pre>
               </div>
               {selected.direction !== 'outbound' && <ReplyForm key={selected.id} id={selected.id} />}
@@ -189,7 +189,7 @@ function ReplyForm({ id }: { id: string }) {
           type="button"
           onClick={send}
           disabled={sending || !body.trim()}
-          className="w-full sm:w-auto bg-blue-600 text-white px-4 py-2.5 rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
+          className="w-full sm:w-auto bg-teal-600 text-white px-4 py-2.5 rounded-lg text-sm hover:bg-teal-700 disabled:opacity-50"
         >
           {sending ? 'Sending…' : 'Send'}
         </button>

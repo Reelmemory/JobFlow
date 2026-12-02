@@ -5,7 +5,7 @@ export function PortalModeNotice({ className = '' }: { className?: string }) {
   if (isEmailSendEnabled()) return null
   return (
     <div
-      className={`mb-6 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950 ${className}`}
+      className={`mb-6 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-950 ${className}`}
       role="status"
     >
       <strong className="font-medium">Portal apply mode.</strong> Prepare drafts with Grok, apply on

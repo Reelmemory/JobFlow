@@ -29,7 +29,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={outfit.variable} suppressHydrationWarning>
       <body
-        className="min-h-screen overflow-x-hidden bg-slate-50 font-sans text-slate-900 antialiased"
+        className="min-h-screen overflow-x-hidden bg-stone-50 font-sans text-stone-900 antialiased"
         suppressHydrationWarning
       >
         <ClerkProvider
